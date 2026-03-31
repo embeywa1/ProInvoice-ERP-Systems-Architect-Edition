@@ -1,0 +1,214 @@
+k<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ProInvoice ERP | Systems Architect: Mildred Embeywa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        [x-cloak] { display: none !important; }
+        .active-tab { background: #1e293b; color: white; border-left: 4px solid #3b82f6; }
+        .input-field { border: 2px solid #cbd5e1; border-radius: 8px; padding: 10px; width: 100%; }
+        .input-field:focus { border-color: #3b82f6; outline: none; background: #f8fafc; }
+    </style>
+</head>
+<body class="bg-slate-100 flex min-h-screen" x-data="erpApp()" x-init="fetchSummary()">
+
+    <aside class="w-72 bg-slate-900 text-slate-400 p-8 no-print sticky top-0 h-screen flex flex-col">
+        <div class="mb-10 flex items-center gap-3 text-white font-black">
+            <div class="bg-blue-600 p-2 rounded">PI</div>
+            <h1 class="text-xl">ProInvoice ERP</h1>
+        </div>
+        <nav class="space-y-2 flex-grow">
+            <button @click="tab = 'invoice'" :class="tab === 'invoice' ? 'active-tab' : ''" class="w-full text-left p-4 rounded-xl font-bold hover:bg-slate-800 transition">Invoice Creator</button>
+            <button @click="tab = 'expenses'" :class="tab === 'expenses' ? 'active-tab' : ''" class="w-full text-left p-4 rounded-xl font-bold hover:bg-slate-800 transition">Expense Log</button>
+            <button @click="tab = 'history'; fetchHistory()" :class="tab === 'history' ? 'active-tab' : ''" class="w-full text-left p-4 rounded-xl font-bold hover:bg-slate-800 transition">Registry Archive</button>
+            <button @click="tab = 'dashboard'; fetchSummary()" :class="tab === 'dashboard' ? 'active-tab' : ''" class="w-full text-left p-4 rounded-xl font-bold hover:bg-slate-800 transition">Dashboard</button>
+        </nav>
+        <div class="pt-6 border-t border-slate-800">
+            <p class="text-[10px] font-black text-slate-600 uppercase tracking-widest">Systems Architect</p>
+            <p class="text-white font-bold text-lg">Mildred Embeywa</p>
+        </div>
+    </aside>
+
+    <main class="flex-1 p-12" x-cloak>
+
+        <div x-show="tab === 'invoice'" class="space-y-6">
+            <div class="flex justify-between items-end mb-8 no-print">
+                <h2 class="text-4xl font-black tracking-tighter">New Architecture Draft</h2>
+                <button @click="downloadAndSave()" class="bg-blue-600 text-white px-10 py-4 rounded-xl font-black shadow-xl hover:bg-blue-700 transition transform active:scale-95">
+                    DOWNLOAD INVOICE
+                </button>
+            </div>
+
+            <div id="invoice-area" class="bg-white shadow-2xl rounded-2xl border min-h-[1000px] flex flex-col overflow-hidden">
+                <div class="p-16 bg-slate-900 text-white flex justify-between">
+                    <div>
+                        <h1 class="text-7xl font-black italic tracking-tighter mb-4">INVOICE</h1>
+                        <input type="text" x-model="invoice.id" class="bg-transparent border-b border-slate-700 text-blue-400 font-black text-xl focus:outline-none">
+                    </div>
+                    <div class="text-right">
+                        <input type="text" x-model="invoice.clientName" placeholder="Client Name" class="bg-transparent text-right text-3xl font-black border-b border-slate-700 block w-80 mb-2 focus:outline-none">
+                        <input type="text" x-model="invoice.clientEmail" placeholder="client@email.com" class="bg-transparent text-right text-slate-400 border-b border-slate-700 block w-80 focus:outline-none">
+                    </div>
+                </div>
+                <div class="p-16 flex-grow">
+                    <table class="w-full">
+                        <thead class="text-left text-[10px] font-black text-slate-400 border-b-2 uppercase tracking-widest">
+                            <tr><th class="pb-6">Module Detail</th><th class="pb-6 text-center w-32">Hours</th><th class="pb-6 text-right w-40">Total</th></tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-50">
+                            <template x-for="(item, index) in invoice.items" :key="index">
+                                <tr>
+                                    <td class="py-6 pr-6"><input type="text" x-model="item.desc" class="input-field font-bold"></td>
+                                    <td class="py-6"><input type="number" x-model="item.hours" class="input-field text-center font-black"></td>
+                                    <td class="py-6 text-right font-black text-3xl" x-text="'$' + (item.hours * invoice.rate).toLocaleString()"></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                    <button @click="addItem()" class="mt-8 text-blue-600 font-black text-xs no-print">+ APPEND COMPONENT</button>
+                </div>
+                <div class="p-16 bg-slate-50 border-t flex justify-between items-end">
+                    <div>
+                        <p class="text-3xl font-black italic underline decoration-blue-500 text-slate-900">Mildred Embeywa</p>
+                        <p class="text-slate-400 font-bold text-xs uppercase">Principal Systems Architect</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-7xl font-black text-blue-700 tracking-tighter" x-text="'$' + calculateTotal()"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div x-show="tab === 'expenses'" x-cloak>
+            <h2 class="text-4xl font-black mb-8 tracking-tighter">INFRASTRUCTURE COSTS</h2>
+            <div class="bg-white p-10 rounded-3xl shadow-lg border max-w-lg">
+                <div class="space-y-4">
+                    <input type="text" x-model="newExp.title" placeholder="Resource/Item Name" class="input-field">
+                    <input type="number" x-model="newExp.amount" placeholder="Cost ($)" class="input-field font-black text-xl">
+                    <button @click="saveExpense()" class="w-full bg-slate-900 text-white py-4 rounded-xl font-black hover:bg-black transition">LOG EXPENSE</button>
+                </div>
+            </div>
+        </div>
+
+        <div x-show="tab === 'history'" x-cloak>
+            <h2 class="text-4xl font-black mb-8 tracking-tighter uppercase italic">Registry Archive</h2>
+            <div class="bg-white rounded-3xl shadow-xl overflow-hidden border">
+                <table class="w-full text-left">
+                    <thead class="bg-slate-900 text-white text-[10px] uppercase tracking-widest">
+                        <tr><th class="p-6">ID</th><th class="p-6">Client</th><th class="p-6 text-center">Value</th><th class="p-6 text-right">Ops</th></tr>
+                    </thead>
+                    <tbody class="divide-y">
+                        <template x-for="inv in history" :key="inv.id">
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="p-6 font-mono text-blue-600 font-bold" x-text="inv.id"></td>
+                                <td class="p-6 font-black" x-text="inv.clientName"></td>
+                                <td class="p-6 font-black text-xl text-center" x-text="'$' + inv.total.toLocaleString()"></td>
+                                <td class="p-6 text-right">
+                                    <button @click="deleteInvoice(inv.id)" class="text-red-500 font-black text-xs uppercase hover:underline">Purge</button>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+                <div x-show="history.length === 0" class="p-20 text-center text-slate-300 font-bold italic">No records found.</div>
+            </div>
+        </div>
+
+        <div x-show="tab === 'dashboard'" x-cloak>
+            <h2 class="text-4xl font-black mb-8 tracking-tighter uppercase italic text-slate-900">Architecture Performance</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="bg-white p-10 rounded-3xl border-b-8 border-green-500 shadow-xl">
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Revenue</p>
+                    <p class="text-6xl font-black mt-2" x-text="'$' + summary.revenue.toLocaleString()"></p>
+                </div>
+                <div class="bg-white p-10 rounded-3xl border-b-8 border-red-500 shadow-xl">
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Overhead</p>
+                    <p class="text-6xl font-black mt-2" x-text="'$' + summary.expenses.toLocaleString()"></p>
+                </div>
+                <div class="bg-blue-600 p-10 rounded-3xl text-white shadow-2xl">
+                    <p class="text-[10px] font-black text-blue-200 uppercase tracking-widest">Net Capital</p>
+                    <p class="text-6xl font-black mt-2" x-text="'$' + summary.profit.toLocaleString()"></p>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        function erpApp() {
+            return {
+                tab: 'invoice',
+                history: [],
+                summary: { revenue: 0, expenses: 0, profit: 0 },
+                invoice: { id: 'SYS-' + Date.now().toString().slice(-4), clientName: '', rate: 15, items: [{desc: 'Architecture Design', hours: 1}] },
+                newExp: { title: '', amount: 0 },
+
+                async fetchSummary() {
+                    const res = await fetch('http://localhost:3000/api/summary');
+                    this.summary = await res.json();
+                },
+
+                async fetchHistory() {
+                    const res = await fetch('http://localhost:3000/api/invoices');
+                    this.history = await res.json();
+                },
+
+                addItem() { this.invoice.items.push({desc: '', hours: 1}); },
+
+                calculateTotal() {
+                    const t = this.invoice.items.reduce((s, i) => s + (Number(i.hours) * 15), 0);
+                    return t.toLocaleString();
+                },
+
+                async downloadAndSave() {
+                    const total = this.invoice.items.reduce((s, i) => s + (Number(i.hours) * 15), 0);
+                    const safeName = (this.invoice.clientName || 'Client').replace(/[^a-z0-9]/gi, '_');
+
+                    // 1. Push to DB
+                    await fetch('http://localhost:3000/api/invoices', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({id: this.invoice.id, clientName: this.invoice.clientName, total})
+                    });
+
+                    // 2. Export PDF
+                    const element = document.getElementById('invoice-area');
+                    await html2pdf().set({ 
+                        filename: `${safeName}_${this.invoice.id}.pdf`, 
+                        html2canvas: { scale: 2 },
+                        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                    }).from(element).save();
+
+                    alert(`Record Synced. Downloaded: ${safeName}_${this.invoice.id}.pdf`);
+                    this.fetchSummary();
+                    
+                    // Reset for next invoice
+                    this.invoice = { id: 'SYS-' + Date.now().toString().slice(-4), clientName: '', rate: 15, items: [{desc: 'Architecture Design', hours: 1}] };
+                },
+
+                async deleteInvoice(id) {
+                    if(confirm("Confirm purge?")) {
+                        await fetch(`http://localhost:3000/api/invoices/${id}`, { method: 'DELETE' });
+                        this.fetchHistory();
+                        this.fetchSummary();
+                    }
+                },
+
+                async saveExpense() {
+                    await fetch('http://localhost:3000/api/expenses', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify(this.newExp)
+                    });
+                    alert("Expense Logged.");
+                    this.newExp = { title: '', amount: 0 };
+                    this.fetchSummary();
+                }
+            }
+        }
+    </script>
+</body>
+</html>
